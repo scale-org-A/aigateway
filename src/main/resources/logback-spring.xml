@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- 콘솔 출력: 모든 환경에서 터미널 로그 확인용. MDC에서 traceId/spanId/transactionId 추출해서 함께 출력 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%X{traceId}/%X{spanId}/%X{transactionId}] %-5level %logger{36} - %msg%n%ex{short}</pattern>
+        </encoder>
+    </appender>
+
+    <!--
+        프롬프트 전용 Logstash TCP Appender
+        - AI_PROMPT_LOGGER가 이 appender만 사용 (하단 logger 선언 참고)
+        - LogstashEncoder: JSON 직렬화 + MDC 필드 자동 포함 (traceId, transactionId 등)
+        - 시스템 로그는 Logstash로 보내지 않음 (클러스터: Filebeat가 stdout 수집, 로컬: 콘솔로 확인)
+        - local  → localhost:5001
+        - develop → logstash-logstash.logging.svc.cluster.local:5001 (Logstash "dev"+"prompt" 태그 → dev-api-transaction-* 인덱스)
+        - prod   → logstash-logstash.logging.svc.cluster.local:5003 (Logstash "prod"+"prompt" 태그 → prod-api-transaction-* 인덱스)
+    -->
+    <appender name="PROMPT_LOGSTASH" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+        <springProfile name="local">
+            <destination>localhost:5001</destination>
+        </springProfile>
+        <springProfile name="develop">
+            <destination>logstash-logstash.logging.svc.cluster.local:5001</destination>
+        </springProfile>
+        <springProfile name="prod">
+            <destination>logstash-logstash.logging.svc.cluster.local:5003</destination>
+        </springProfile>
+
+        <!-- 연결 끊겼을 때 5초 후 재연결 시도 -->
+        <reconnectionDelay>5000</reconnectionDelay>
+
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- MDC 필드(traceId, spanId, transactionId 등) JSON에 자동 포함 -->
+            <includeMdc>true</includeMdc>
+            <includeContext>true</includeContext>
+            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <maxDepthPerThrowable>3</maxDepthPerThrowable>
+                <rootCauseFirst>true</rootCauseFirst>
+            </throwableConverter>
+        </encoder>
+    </appender>
+
+    <!--
+        AI_PROMPT_LOGGER: HistoryService.logPrompt()에서 직접 호출하는 전용 logger
+        - additivity=false: Root Logger로 전파 안 함 (CONSOLE에 중복 출력 방지)
+        - PROMPT_LOGSTASH appender만 사용 → Logstash → ES prompt 인덱스로 적재
+        - logger_name: "AI_PROMPT_LOGGER" 필드가 JSON에 자동 포함됨 (Logstash에서 인덱스 분기 기준)
+    -->
+    <springProfile name="local">
+        <logger name="AI_PROMPT_LOGGER" level="INFO" additivity="false">
+            <appender-ref ref="CONSOLE"/>
+        </logger>
+        <logger name="AI_EMBEDDING_LOGGER" level="INFO" additivity="false">
+            <appender-ref ref="CONSOLE"/>
+        </logger>
+    </springProfile>
+
+    <springProfile name="develop,prod">
+        <logger name="AI_PROMPT_LOGGER" level="INFO" additivity="false">
+            <appender-ref ref="PROMPT_LOGSTASH"/>
+        </logger>
+        <logger name="AI_EMBEDDING_LOGGER" level="INFO" additivity="false">
+            <appender-ref ref="PROMPT_LOGSTASH"/>
+        </logger>
+    </springProfile>
+
+    <!--
+        Root Logger: 콘솔 출력만 담당
+        - 클러스터: Filebeat가 파드 stdout을 수집해서 ES filebeat-* 인덱스에 적재
+        - 로컬: 터미널에서 직접 확인
+    -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+</configuration>

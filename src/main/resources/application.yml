@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: aigateway
+
+  profiles:
+    active: develop
+
+  # WebFlux Codec 설정 (큰 응답 처리용)
+  codec:
+    max-in-memory-size: 16MB
+
+server:
+  port: 9001
+
+# Redis key 설정
+redis:
+  key:
+    user-token-balance: "user:tokenBalance:"
+    user-account: "user:useraccount:"
+    user-accessKey: "user:useraccesskey:"
+    user-accessKey-scope: "user:useraccesskeyscope:"
+    ai-model: "ai:aimodel:"
+    ai-service: "ai:aiservice:"
+    ai-apikey: "ai:apikey:"
+    prompt: "prompt:base:"
+    prompt-service: "prompt:promptservice:"
+    web-client-config: "config:webclient:"
+    model-stat: "route:modelstat:"
+
+# AI Service 설정
+ai:
+  services:
+    openai:
+      base-url: "https://api.openai.com/v1"
+      endpoint: "/responses"
+      embedding-endpoint: "/embeddings"
+      auth-header: "Authorization"
+      auth-prefix: "Bearer "
+      web-search:
+        enabled: true
+
+    gemini:
+      base-url: "https://generativelanguage.googleapis.com/v1beta"
+      endpoint-template: "/models/{model}:streamGenerateContent"
+      embedding-endpoint-template: "/models/{model}:batchEmbedContents"
+      auth-type: "query-param"
+      auth-param-name: "key"
+      web-search:
+        enabled: true
+
+    claude:
+      base-url: "https://api.anthropic.com/v1"
+      endpoint: "/messages"
+      auth-header: "x-api-key"
+      api-version: "2023-06-01"
+      version-header: "anthropic-version"
+      web-search:
+        enabled: true
+
+# Logging 공통 설정
+logging:
+  level:
+    # 기본 레벨
+    root: INFO
+
+    # 프로젝트 패키지 기본 설정 (환경별 오버라이드)
+    com.aigateway.controlplane: INFO
+    com.aigateway.controlplane.controller: INFO
+    com.aigateway.controlplane.service: INFO
+    com.aigateway.controlplane.repository: INFO
+    com.aigateway.controlplane.config: INFO
+    com.aigateway.controlplane.exception: INFO
+
+    # 외부 라이브러리 공통 설정
+    org.springframework: INFO
+    org.springframework.web: INFO
+    org.springframework.data.redis: WARN
+    org.springframework.data.repository: WARN # Repository 스캔 로그 제거
+    org.springframework.boot: INFO
+    reactor.netty: WARN
+    reactor.netty.http.client: WARN
+    reactor.core: WARN
+    io.netty: WARN
+    io.lettuce: WARN
+    org.springframework.beans.factory.support.DefaultListableBeanFactory: WARN
+
+  # 기본 로그 패턴 (trace ID 포함)
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%X{traceId}/%X{spanId}/%X{transactionId}] %-5level %logger - %m%n"

@@ -1,0 +1,61 @@
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      database: ${REDIS_DATABASE:0}
+      repositories:
+        enabled: false
+
+# Actuator & Prometheus 설정
+management:
+  endpoints:
+    web:
+      exposure:
+        include: prometheus, health, metrics, info
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: aigateway
+      env: develop
+    export:
+      prometheus:
+        enabled: true
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
+    baggage:
+      remote-fields: transactionId
+      correlation:
+        fields: transactionId
+
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT}
+
+# Logging 레벨 (개발 서버 - 팀 공유 환경)
+logging:
+  level:
+    # Controller/Repository만 DEBUG로 오버라이드
+    com.aigateway.controlplane.controller: DEBUG
+    com.aigateway.controlplane.repository: DEBUG
+    com.aigateway.controlplane.cache.CacheService: DEBUG
+    com.aigateway.controlplane.redis: DEBUG
+
+      # AI API 호출 추적
+    reactor.netty.http.client: WARN
+
+ai:
+  api-key:
+    crypto:
+      secret: ${API_KEY_SECRET}
+
+integration:
+  langchain:
+    base-url: ${LANGCHAIN_BASE_URL:http://langchain-service.app-dev.svc.cluster.local:8000}
+    timeout-seconds: ${LANGCHAIN_TIMEOUT_SECONDS:120}

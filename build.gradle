@@ -1,0 +1,76 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.4.10'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.aigateway'
+version = '0.0.1-SNAPSHOT'
+description = 'AI Gateway Service'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+}
+
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	// Spring WebFlux
+	implementation 'org.springframework.boot:spring-boot-starter-webflux'
+
+	// Redis (Reactive)
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
+
+	// Cache
+	implementation 'com.github.ben-manes.caffeine:caffeine:3.1.8'
+
+	// Environment
+	implementation 'me.paulschwarz:spring-dotenv:4.0.0'
+
+	// Metrics
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'io.micrometer:micrometer-registry-prometheus'
+
+	// Lombok
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	// Test
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webflux'
+	testImplementation 'io.projectreactor:reactor-test'
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+	// OpenTelemetry Tracing
+	implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+	implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
+
+	// Reactor Context Propagation (trace/span 자동 전파)
+	implementation 'io.micrometer:context-propagation'
+	implementation 'io.projectreactor:reactor-core-micrometer'
+	implementation 'io.micrometer:micrometer-tracing'
+
+	// Logstash Logback Encoder (JSON 로깅)
+	implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+
+	//JJWT
+	implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
+	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.5'
+	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.5'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}

@@ -1,0 +1,83 @@
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      database: ${REDIS_DATABASE:0}
+      repositories:
+        enabled: false
+      timeout: 20s
+
+# Actuator & Prometheus 설정
+management:
+  endpoints:
+    web:
+      exposure:
+        include: prometheus, health, metrics, info
+      base-path: /actuator
+
+  endpoint:
+    health:
+      show-details: always
+
+  metrics:
+    tags:
+      application: aigateway
+      env: local
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+    export:
+      prometheus:
+        enabled: true
+
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
+    baggage:
+      remote-fields: transactionId
+      correlation:
+        fields: transactionId
+
+  otlp:
+    tracing:
+      endpoint: http://localhost:4318/v1/traces
+
+# Logging 레벨
+logging:
+  level:
+    # 프로젝트 전체 DEBUG로 오버라이드
+    com.aigateway.controlplane: DEBUG
+    com.aigateway.controlplane.controller: DEBUG
+    com.aigateway.controlplane.service: DEBUG
+    com.aigateway.controlplane.repository: DEBUG
+    com.aigateway.controlplane.config: INFO
+    com.aigateway.controlplane.exception: DEBUG
+    #org.springframework.boot.autoconfigure: DEBUG
+    # Spring 내부 로그 최소화
+    org.springframework.data.repository: WARN # Repository 스캔 로그 제거
+    org.springframework.boot: INFO # Spring Boot 기본 로그만
+
+init-data:
+  force-overwrite: true # 개발 중: true, 배포 시: false
+
+# 로컬 테스트용 API 키 설정 (환경변수 또는 .env.local에서 로드)
+test:
+  api-keys:
+    openai: ${OPENAI_API_KEY:dummy-openai-key}
+    gemini: ${GEMINI_API_KEY:dummy-gemini-key}
+    claude: ${CLAUDE_API_KEY:dummy-claude-key}
+integration:
+  langchain:
+    base-url: ${LANGCHAIN_BASE_URL:http://localhost:8000}
+    timeout-seconds: ${LANGCHAIN_TIMEOUT_SECONDS:120}
+
+ai:
+  api-key:
+    crypto:
+      secret: ${API_KEY_SECRET}
+
+server:
+  port: 9002
